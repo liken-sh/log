@@ -1,14 +1,9 @@
 # This is the website deploy. The repository is the site: the posts,
 # the layouts, and the configuration are all of it, so every push to
-# main is a publish. The job builds the tree and deploys it to GitHub
-# Pages, which serves it at log.liken.sh. On a pull request, the job
-# stops after the build: it proves the site still builds, and
-# publishes nothing.
-#
-# Publishing needs two permissions. pages: write creates the
-# deployment, and id-token: write lets deploy-pages prove to the
-# Pages service that the artifact came from this exact workflow run.
-# Nothing else can push content under this site's name.
+# main is a publish. The build job builds the tree and uploads it,
+# and the deploy job deploys it to GitHub Pages, which serves it at
+# log.liken.sh. On a pull request, only the build runs: it proves the
+# site still builds, and publishes nothing.
 name: site
 
 on:
@@ -22,17 +17,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Deploys run one at a time: two pushes in quick succession would
-# otherwise race their deployments, and the served-site check below
-# needs nothing else to change while it runs.
-concurrency:
-  group: site
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -78,15 +65,39 @@ jobs:
       - name: stamp the commit
         run: echo "${{ github.sha }}" > dist/site/release.txt
 
-      # Everything below publishes, so pull requests stop here.
+      # Pull requests publish nothing, so they stop here.
       - name: package the site for Pages
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist/site
 
+  # The deploy runs in its own job because deploy-pages lists the run's
+  # artifacts by name, and that listing can miss an artifact that the
+  # same job uploaded moments before. The deploy then fails with "No
+  # artifacts named github-pages were found", and a rerun passes.
+  # GitHub's Pages starter workflow also uploads in one job and deploys
+  # in the next.
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    # Publishing needs two permissions, and only this job has them.
+    # pages: write creates the deployment, and id-token: write lets
+    # deploy-pages prove to the Pages service that the artifact came
+    # from this exact workflow run. Nothing else can push content
+    # under this site's name.
+    permissions:
+      pages: write
+      id-token: write
+    # Deploys run one at a time: two pushes in quick succession would
+    # otherwise race their deployments, and the served-site check below
+    # needs nothing else to change while it runs.
+    concurrency:
+      group: site
+    steps:
       - name: deploy to Pages
-        if: github.event_name != 'pull_request'
         uses: actions/deploy-pages@v5
 
       # This step proves the deploy the way a reader meets it: the
@@ -94,7 +105,6 @@ jobs:
       # built. release.txt holds the commit, and the other checks
       # cover the two forms every page takes.
       - name: verify the served site
-        if: github.event_name != 'pull_request'
         run: |
           # A finished deployment does not mean the public name
           # follows yet. A CDN in front of Pages caches pages for up
