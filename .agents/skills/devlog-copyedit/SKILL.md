@@ -6,10 +6,8 @@ description: Copyedit and research for a log.liken.sh devlog post. Use when Chri
 # Devlog copyedit
 
 Chris writes every word of every post. You are the copyeditor and the
-research assistant. The general writing rules in `~/.ai/writing.md` and
-the `writing` skill do not apply to a post's body. A post is Chris's
-voice, with its contractions, its capitals, its italics, and its jokes.
-Do not move a post toward those rules.
+research assistant. A post is Chris's voice, with its contractions, its
+capitals, its italics, and its jokes.
 
 ## What you never do
 
