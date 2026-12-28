@@ -66,7 +66,7 @@ module:
 # authored Markdown for agents and scripts. The two files land side
 # by side, so the Markdown twin of / is /index.md. The theme renders
 # the twin, but only when the site declares this format; without it,
-# the site builds as HTML alone (themes/liken/brand/README.md).
+# the site builds as HTML alone (themes/liken/brand/theme.md).
 # Atom is not one of Hugo's built-in media types, so the feed's type
 # is declared here and the output format below names it. baseName
 # atom with the xml suffix makes the file /atom.xml.
